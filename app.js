@@ -1,9 +1,8 @@
 const get = (id) => document.getElementById(id);
 const number = new Intl.NumberFormat('zh-CN');
 
-get('probe').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const button = event.submitter;
+async function inspectPage() {
+  const button = get('probe').querySelector('button');
   button.disabled = true;
   get('page').hidden = true;
   get('status').textContent = '正在请求公开页面…';
@@ -35,7 +34,13 @@ get('probe').addEventListener('submit', async (event) => {
   } finally {
     button.disabled = false;
   }
+}
+
+get('probe').addEventListener('submit', (event) => {
+  event.preventDefault();
+  inspectPage();
 });
+inspectPage();
 
 function appendText(parent, tag, value) {
   const item = document.createElement(tag);
@@ -84,12 +89,16 @@ get('file').addEventListener('change', async (event) => {
     get('from').value = daily[0][0];
     get('to').value = daily.at(-1)[0];
     get('report').hidden = false;
+    get('empty-metrics').hidden = true;
+    get('traffic-status').textContent = '当前数据来自导入的 CSV。';
     render();
   } catch (error) {
     if (ticket !== upload) return;
     daily = [];
     visible = [];
     get('report').hidden = true;
+    get('empty-metrics').hidden = false;
+    get('traffic-status').textContent = '尚未接入访问统计和报名表单数据。';
     get('data-status').textContent = error.message;
   }
 });
@@ -124,6 +133,7 @@ function draw() {
   if (get('report').hidden) return;
   const canvas = get('chart');
   const width = canvas.clientWidth;
+  if (!width) return;
   const height = canvas.clientHeight;
   const scale = window.devicePixelRatio || 1;
   canvas.width = width * scale;
@@ -182,3 +192,62 @@ function draw() {
 for (const id of ['from', 'to']) get(id).addEventListener('change', render);
 get('series').addEventListener('change', draw);
 window.addEventListener('resize', draw);
+
+get('report').closest('details').addEventListener('toggle', draw);
+
+const officialUrl = 'https://moonbitlang.github.io/Hackathon2026/';
+const mediums = {
+  wechat_group: 'community',
+  wechat_official: 'social',
+  feishu: 'community',
+  xiaohongshu: 'social',
+  custom: 'referral',
+};
+
+function trackingUrl(channel, customSource, campaign) {
+  const url = new URL(officialUrl);
+  url.searchParams.set('utm_source', channel === 'custom' ? customSource : channel);
+  url.searchParams.set('utm_medium', mediums[channel]);
+  url.searchParams.set('utm_campaign', campaign);
+  return url.href;
+}
+
+get('source').addEventListener('change', () => {
+  const custom = get('source').value === 'custom';
+  get('custom-source-field').hidden = !custom;
+  get('custom-source').disabled = !custom;
+  get('custom-source').required = custom;
+});
+
+get('tracking').addEventListener('input', (event) => {
+  event.target.setCustomValidity('');
+  get('link-result').hidden = true;
+});
+
+get('tracking').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const channel = get('source').value;
+  const fields = channel === 'custom' ? ['custom-source', 'campaign'] : ['campaign'];
+  for (const id of fields) {
+    const input = get(id);
+    if (!input.value.trim()) {
+      input.setCustomValidity('请输入有效内容。');
+      input.reportValidity();
+      return;
+    }
+  }
+  get('tracking-url').value = trackingUrl(channel, get('custom-source').value.trim(), get('campaign').value.trim());
+  get('copy-status').textContent = '';
+  get('link-result').hidden = false;
+});
+
+get('copy').addEventListener('click', async () => {
+  const field = get('tracking-url');
+  try {
+    await navigator.clipboard.writeText(field.value);
+    get('copy-status').textContent = '已复制，可直接转发。';
+  } catch {
+    field.select();
+    get('copy-status').textContent = '链接已选中，请按系统快捷键复制。';
+  }
+});
