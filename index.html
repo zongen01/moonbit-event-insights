@@ -1,23 +1,84 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>赛事网站数据分析</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
-<body><main><header><div class="brand">MOONBIT / EVENT INSIGHTS</div><h1>赛事网站数据分析</h1><p>查看赛事网站状态，生成用于区分推广渠道的链接。</p></header>
-<section><h2>公开页面检查</h2><form id="probe"><label for="url">网站地址</label><div class="controls"><input id="url" type="url" value="https://moonbitlang.github.io/Hackathon2026/" required><button>检查页面</button></div></form><p id="status" role="status">正在读取赛事官网…</p><dl id="page" class="details" hidden></dl></section>
-<section><h2>访问与报名</h2>
-<div id="empty-metrics" class="metrics"><div>访问次数<strong>—</strong></div><div>报名点击<strong>—</strong></div><div>报名提交<strong>—</strong></div></div>
-<p id="traffic-status">尚未接入访问统计和报名表单数据。</p>
-<details><summary>导入已有统计数据</summary><p>导入按日汇总的 CSV，数据在当前页面处理。 <a href="template.csv" download>下载空白模板</a></p>
-<label for="file">选择 CSV 文件</label><input id="file" type="file" accept=".csv,text/csv"><p id="data-status" role="status">等待导入数据</p>
-<div id="report" hidden><div class="filters"><label>开始日期<input id="from" type="date"></label><label>结束日期<input id="to" type="date"></label></div><div id="metrics" class="metrics"></div>
-<h3>每日趋势</h3><label for="series">显示指标</label><select id="series"><option value="1">访问次数</option><option value="2">报名点击</option><option value="3">报名提交</option></select><canvas id="chart" height="220" aria-label="每日趋势图，具体数值见下表"></canvas>
-<div class="table"><table><thead><tr><th scope="col">日期</th><th scope="col">访问次数</th><th scope="col">报名点击</th><th scope="col">报名提交</th></tr></thead><tbody id="rows"></tbody></table></div></div>
-<small>每行对应一天，日期格式为 YYYY-MM-DD。请统一统计时区和口径。点击及提交可能重复，比例按计数计算。</small></details></section>
-<section><h2>生成渠道追踪链接</h2><form id="tracking">
-<div class="controls">
-<label>渠道<select id="source"><option value="wechat_group">微信群</option><option value="wechat_official">微信公众号</option><option value="feishu">飞书</option><option value="xiaohongshu">小红书</option><option value="custom">自定义</option></select></label>
-<label id="custom-source-field" hidden>自定义渠道<input id="custom-source" disabled maxlength="80"></label>
-<label>活动标识<input id="campaign" value="moonbit_hackathon_2026" required maxlength="80"></label>
-<button>生成链接</button>
-</div></form>
-<p>链接会附带 UTM 渠道参数。接入支持 UTM 的统计服务后，才能看到按渠道统计的访问数据。</p>
-<div id="link-result" hidden><label for="tracking-url">赛事推广链接</label><div class="controls"><input id="tracking-url" type="url" readonly><button type="button" id="copy">复制链接</button></div><p id="copy-status" role="status"></p></div></section>
-</main></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="查看 MoonBit 黑客松官网状态、访问与报名数据，生成推广渠道链接。">
+  <title>赛事数据看板 · MoonBit Hackathon</title>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="app.js?v=2"></script>
+</head>
+<body>
+  <header class="topbar">
+    <nav aria-label="看板导航">
+      <a class="brand" href="#overview">MoonBit <span>赛事数据看板</span></a>
+      <div class="nav-links"><a href="#overview">概览</a><a href="#links">推广链接</a><a href="#data">数据接入</a></div>
+    </nav>
+  </header>
+  <main>
+    <div class="hero">
+      <div><p class="eyebrow">MOONBIT HACKATHON</p><h1>赛事数据看板</h1></div>
+      <a class="outline" href="https://moonbitlang.github.io/Hackathon2026/" target="_blank" rel="noopener noreferrer">打开赛事官网</a>
+    </div>
+
+    <section id="overview" aria-labelledby="overview-title">
+      <h2 id="overview-title">访问与报名</h2>
+      <p id="traffic-status" role="status">官网已部署 GA4 采集。看板等待授权读取 GA4 和飞书数据，也可 <a href="#data">导入已有统计</a>。</p>
+      <dl id="empty-metrics" class="metrics">
+        <div><dt>访问次数</dt><dd>— <small>等待读取 GA4</small></dd></div>
+        <div><dt>报名点击</dt><dd>— <small>等待读取 GA4</small></dd></div>
+        <div><dt>报名提交</dt><dd>— <small>等待读取飞书</small></dd></div>
+      </dl>
+      <div id="report" hidden>
+        <div class="filters"><label>开始日期<input id="from" type="date"></label><label>结束日期<input id="to" type="date"></label></div>
+        <p id="range-status" role="status"></p>
+        <div id="metrics" class="metrics"></div>
+        <div class="trend-head"><h3>每日趋势</h3><label>显示指标 <select id="series"><option value="1">访问次数</option><option value="2">报名点击</option><option value="3">报名提交</option></select></label></div>
+        <canvas id="chart" height="220" aria-label="每日趋势图，具体数值见下表"></canvas>
+        <div class="table"><table><thead><tr><th scope="col">日期</th><th scope="col">访问次数</th><th scope="col">报名点击</th><th scope="col">报名提交</th></tr></thead><tbody id="rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <div class="columns">
+      <section id="links" aria-labelledby="links-title">
+        <h2 id="links-title">推广链接</h2>
+        <p>生成带 UTM 参数的赛事链接，按渠道区分推广来源。</p>
+        <form id="tracking">
+          <div class="fields">
+            <label>推广渠道<select id="source"><option value="wechat_group">微信群</option><option value="wechat_official">微信公众号</option><option value="feishu">飞书</option><option value="xiaohongshu">小红书</option><option value="custom">自定义</option></select></label>
+            <label id="custom-source-field" hidden>自定义渠道<input id="custom-source" disabled maxlength="80"></label>
+            <label>活动标识<input id="campaign" value="moonbit_hackathon_2026" required maxlength="80"></label>
+          </div>
+          <button>生成链接</button>
+        </form>
+        <div id="link-result" hidden>
+          <label for="tracking-url">赛事推广链接</label>
+          <div class="controls"><input id="tracking-url" type="url" readonly><button type="button" id="copy">复制链接</button></div>
+          <p id="copy-status" role="status"></p>
+        </div>
+      </section>
+
+      <section id="data" aria-labelledby="data-title">
+        <h2 id="data-title">数据接入</h2>
+        <dl class="connections">
+          <div><dt>Google Analytics 4</dt><dd>官网已部署采集 · 看板待读取授权</dd></div>
+          <div><dt>飞书报名表</dt><dd>看板待读取授权</dd></div>
+        </dl>
+        <form id="import" aria-label="导入按日统计">
+          <div class="import-head"><label for="file">导入按日统计</label><a href="template.csv" download>下载 CSV 模板</a></div>
+          <input id="file" type="file" accept=".csv,text/csv">
+          <p id="data-status" role="status">选择文件后，结果会显示在上方概览。</p>
+          <a id="view-report" href="#overview" hidden>查看概览</a>
+        </form>
+      </section>
+    </div>
+
+    <section id="site-check" aria-labelledby="check-title">
+      <h2 id="check-title">官网运行状态</h2>
+      <form id="probe"><label for="url">检查地址</label><div class="controls"><input id="url" type="url" value="https://moonbitlang.github.io/Hackathon2026/" required><button>重新检查</button></div></form>
+      <p id="status" role="status">正在读取赛事官网…</p>
+      <dl id="page" class="details" hidden></dl>
+    </section>
+  </main>
+</body>
+</html>

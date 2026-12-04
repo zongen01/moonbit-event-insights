@@ -75,6 +75,7 @@ function parseDailyCsv(text) {
   return parsed.sort((a, b) => a[0].localeCompare(b[0]));
 }
 
+const initialTrafficStatus = get('traffic-status').innerHTML;
 let daily = [];
 let visible = [];
 let upload = 0;
@@ -90,7 +91,9 @@ get('file').addEventListener('change', async (event) => {
     get('to').value = daily.at(-1)[0];
     get('report').hidden = false;
     get('empty-metrics').hidden = true;
-    get('traffic-status').textContent = '当前数据来自导入的 CSV。';
+    get('traffic-status').textContent = '当前数据来自本次导入的 CSV，仅在此页面使用。';
+    get('data-status').textContent = '已导入 ' + daily.length + ' 天记录。';
+    get('view-report').hidden = false;
     render();
   } catch (error) {
     if (ticket !== upload) return;
@@ -98,7 +101,8 @@ get('file').addEventListener('change', async (event) => {
     visible = [];
     get('report').hidden = true;
     get('empty-metrics').hidden = false;
-    get('traffic-status').textContent = '尚未接入访问统计和报名表单数据。';
+    get('traffic-status').innerHTML = initialTrafficStatus;
+    get('view-report').hidden = true;
     get('data-status').textContent = error.message;
   }
 });
@@ -107,7 +111,7 @@ function render() {
   const from = get('from').value;
   const to = get('to').value;
   visible = daily.filter(([date]) => (!from || date >= from) && (!to || date <= to));
-  get('data-status').textContent = from && to && from > to ? '结束日期应晚于或等于开始日期。' : '当前范围有 ' + visible.length + ' 天记录。';
+  get('range-status').textContent = from && to && from > to ? '结束日期应晚于或等于开始日期。' : '当前范围有 ' + visible.length + ' 天记录。';
   const [visits, clicks, registrations] = visible.reduce(([a,b,c], [,x,y,z]) => [a+x,b+y,c+z], [0,0,0]);
   const ratio = (a, b) => visible.length && b ? (100 * a / b).toFixed(1) + '%' : '—';
   const counts = [visits, clicks, registrations].map((value) => visible.length ? number.format(value) : '—');
@@ -141,7 +145,7 @@ function draw() {
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
   ctx.font = '13px system-ui';
-  ctx.fillStyle = '#54566d';
+  ctx.fillStyle = '#54675d';
   if (!visible.length) {
     ctx.fillText('当前日期范围没有数据', 8, 30);
     return;
@@ -155,7 +159,7 @@ function draw() {
   const top = 16;
   for (let index = 0; index <= 4; index++) {
     const y = top + (bottom - top) * index / 4;
-    ctx.strokeStyle = '#e4e2f0';
+    ctx.strokeStyle = '#dbe5dd';
     ctx.beginPath();
     ctx.moveTo(left, y);
     ctx.lineTo(right, y);
@@ -167,7 +171,7 @@ function draw() {
   const last = dateValue(visible.at(-1)[0]);
   const x = (date) => first === last ? (left + right) / 2 : left + (right - left) * (dateValue(date) - first) / (last - first);
   const y = (value) => bottom - (bottom - top) * value / max;
-  ctx.strokeStyle = '#6135c2';
+  ctx.strokeStyle = '#115941';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   visible.forEach(([date], index) => {
@@ -176,13 +180,13 @@ function draw() {
     else ctx.lineTo(x(date), y(values[index]));
   });
   ctx.stroke();
-  ctx.fillStyle = '#6135c2';
+  ctx.fillStyle = '#115941';
   visible.forEach(([date], index) => {
     ctx.beginPath();
     ctx.arc(x(date), y(values[index]), 2.8, 0, 2 * Math.PI);
     ctx.fill();
   });
-  ctx.fillStyle = '#54566d';
+  ctx.fillStyle = '#54675d';
   const firstLabel = visible[0][0];
   const lastLabel = visible.at(-1)[0];
   ctx.fillText(firstLabel, left, height - 10);
@@ -192,8 +196,6 @@ function draw() {
 for (const id of ['from', 'to']) get(id).addEventListener('change', render);
 get('series').addEventListener('change', draw);
 window.addEventListener('resize', draw);
-
-get('report').closest('details').addEventListener('toggle', draw);
 
 const officialUrl = 'https://moonbitlang.github.io/Hackathon2026/';
 const mediums = {
