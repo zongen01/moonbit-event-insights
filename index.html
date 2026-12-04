@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>赛事网站数据分析</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body><main><header><div class="brand">MOONBIT / EVENT INSIGHTS</div><h1>赛事网站数据分析</h1><p>检查公开页面，追踪从访问到报名的每一步。</p></header>
+<section><h2>公开页面检查</h2><form id="probe"><label for="url">网站地址</label><div class="controls"><input id="url" type="url" value="https://moonbitlang.github.io/Hackathon2026/" required><button>检查页面</button></div></form><p id="status" role="status">点击检查，读取当前页面响应。</p><dl id="page" class="details" hidden></dl></section>
+<section><div class="section-head"><div><h2>访问与报名</h2><p>导入按日汇总的 CSV，数据在当前页面处理。</p></div><a href="template.csv" download>下载空白模板</a></div>
+<label for="file">选择 CSV 文件</label><input id="file" type="file" accept=".csv,text/csv"><p id="data-status" role="status">等待导入数据</p>
+<div id="report" hidden><div class="filters"><label>开始日期<input id="from" type="date"></label><label>结束日期<input id="to" type="date"></label></div><div id="metrics" class="metrics"></div>
+<h3>每日趋势</h3><label for="series">显示指标</label><select id="series"><option value="1">访问次数</option><option value="2">报名点击</option><option value="3">报名提交</option></select><canvas id="chart" height="220" aria-label="每日趋势图，具体数值见下表"></canvas>
+<div class="table"><table><thead><tr><th scope="col">日期</th><th scope="col">访问次数</th><th scope="col">报名点击</th><th scope="col">报名提交</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<small>每行对应一天，日期格式为 YYYY-MM-DD。请统一统计时区和口径。点击及提交可能重复，比例按计数计算。</small></section></main></body></html>
